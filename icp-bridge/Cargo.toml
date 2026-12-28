@@ -1,0 +1,15 @@
+# One workspace, so that the folder this lies in does not change the result of a build.
+[workspace]
+resolver = "2"
+members = ["canister"]
+exclude = ["core", "vendor", "guard"]
+
+[patch.crates-io]
+getrandom = { path = "vendor/getrandom-0.2.17" }
+penumbra-sdk-shielded-pool = { path = "vendor/penumbra-sdk-shielded-pool" }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"

@@ -119,6 +119,8 @@ A mainnet rebuild from the published scan start completed on 7 October 2026 with
 
 ## Published protocol and service sources
 
+The two programs of the bridge on the Internet Computer, the second signer and the 24-hour wait for its changes, are in [`icp-bridge/`](icp-bridge/README.md), with a script that builds them to a published SHA-256.
+
 The transferable ABI 3 Rust program and pinned Cargo lock are in `bridge/core-transferable/program/`. Public record formats, SDK and wallet validation are in `bridge/core-transferable/`; the independent indexer and protocol rules are in `indexer/`. The read-only wallet adapter is in `services/wallet-index/`. The root MIT license covers original project code; third-party licenses remain unchanged. This release does not include the complete primary operator backend or the separate mining/NFT launch under development. Private keys, server settings and user data are excluded. Open source does not mean independently audited or production-ready.
 
 ## Server carrier own-node transport

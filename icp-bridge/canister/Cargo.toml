@@ -1,0 +1,36 @@
+[package]
+name = "xmr20_icp_cosigner"
+version = "0.1.0"
+edition = "2021"
+description = "Prototype: an ICP canister that co-signs XMR20 bridge payouts on Solana with a threshold Ed25519 key."
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+ic-cdk = "0.20"
+ic-cdk-management-canister = "0.3"
+candid = "0.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tiny-keccak = { version = "2", features = ["keccak"] }
+curve25519-dalek = { version = "4", default-features = false, features = ["alloc"] }
+bs58 = "0.5"
+hex = "0.4"
+base64 = "0.22"
+futures = { version = "0.3", default-features = false, features = ["alloc"] }
+ic-stable-structures = "0.7"
+ic-cdk-timers = "1"
+# The XMR20 rules: the same core the indexer and the wallets run (../core).
+xmr20-unshielded-core = { package = "xmr20-open-core", path = "../core" }
+decaf377-rdsa = "=0.11.0"
+# The core links getrandom; a canister has no randomness source here, and checking records needs none.
+getrandom = { version = "=0.2.17", features = ["custom"] }
+
+[features]
+# A test build only: the tries of one half of a private transfer take many messages (src/ledger.rs).
+test-small-tries = []
+# The rehearsal only: announced payouts wait ten minutes, as in the Solana program's build of the same name.
+rehearsal = []

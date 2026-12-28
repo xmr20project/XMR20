@@ -1,0 +1,154 @@
+// Interface of the ICP co-signer (canister/src/lib.rs).
+type Setup = record {
+  key_name : text;               // threshold Ed25519 key: "key_1" on the fiduciary subnet
+  callers : vec principal;       // who may ask for signatures (the bridge)
+  solana_rpcs : vec text;        // https addresses, no trailing slash
+  quorum : nat8;                 // identical answers needed from them: more than half, and at least two
+  ledger_domain : text;
+  follow : opt Follow;           // the canister's own chain of token activity
+  ledger : opt LedgerSetup;      // the XMR20 ledger on it (fixed once given)
+  steward : opt principal;       // who may propose other sources, besides the controllers; left out, the one there is stays
+};
+// Where the canister reads, the whole of it, as in Setup and Follow and by the same rules. An address may hold an API key. Proposed, the
+// Solana providers and public nodes must be of operators this program knows (canister/src/sources.rs), with own_node given and node_quorum 2 or more.
+type SourceList = record {
+  solana_rpcs : vec text; quorum : nat8;
+  own_node : opt text; public_nodes : vec text; node_quorum : nat8;
+};
+// What anybody is shown of an address: the host, and the SHA-256 (hex) of the whole of it.
+// listed: it is of an operator on the list compiled into this program. A proposal can name no other; an install or upgrade can.
+type Source = record { host : text; sha256 : text; listed : bool };
+// Of our own node the SHA-256 only: its host is told to nobody.
+type SourcesShown = record {
+  solana_rpcs : vec Source; quorum : nat8;
+  own_node : opt text; public_nodes : vec Source; node_quorum : nat8;
+};
+type SourcesStatus = record {
+  in_force : SourcesShown; since_ns : nat64;
+  // Proposed, by whom and when, and from when it counts.
+  pending : opt record { what : SourcesShown; by : principal; proposed_at_ns : nat64; from_ns : nat64 };
+  steward : opt principal;
+  pending_steward : opt record { what : principal; by : principal; proposed_at_ns : nat64; from_ns : nat64 };
+  wait_seconds : nat64;          // 604800: seven days
+};
+type LedgerSetup = record {
+  parameters : text;             // the manifest's parameters.json
+  network : text;                // "mainnet", "stagenet" or "offline-fakechain"
+  start_height : nat64;          // the manifest's first block
+  test_rules : vec record { text; text };  // test networks only: the indexer's rule overrides
+};
+type LedgerStatus = record {
+  height : nat64; cursor : nat64; records : nat64; head : text; rebuilding : bool; halted : opt text;
+  last_error : opt text;          // why the last run stopped short (tried again after the next step)
+};
+type LedgerRow = record { height : nat64; txid : text; result : text };
+type Follow = record {
+  start_height : nat64; parent_hash : text; outputs_before : nat64; dead_outputs : vec nat64;  // fixed at install
+  own_node : opt text; public_nodes : vec text; quorum : nat8;                      // an upgrade may change these
+  // quorum: how many nodes must say what our own node says, our own node counted (at least 2: ours and one public node).
+  // Without an own node: a majority of the public nodes.
+  depth : nat64; batch : nat64; interval_seconds : nat64;
+};
+type FollowStatus = record {
+  next_height : nat64; last_hash : text; outputs : nat64; records : nat64; head : text;
+  halted : opt text;
+  doubt : opt text;     // nothing is signed for now: the nodes do not settle whether the block followed last still stands
+  good_at_ns : nat64;   // when the nodes' tip was last reached; after two hours without it nothing is signed on the ledger
+  last_error : opt text; order : vec text; reader : opt text;   // addresses without their path: it may hold a key
+  // The most instructions reading and checking one answer took (the limit is 40 billion a message).
+  most_instructions : nat64;
+  // Log records cut by a rewind: from, and to (not included).
+  cut : vec record { nat64; nat64 };
+};
+// What a rewind cut: the last block kept, the followed blocks and log records after it, the transactions kept in them,
+// and those of them with a payout signed or seen paid here.
+type Rewound = record {
+  height : nat64; blocks : nat64; first_record : nat64; records : nat64; txids : vec text; payouts : vec text;
+};
+type FollowedBlock = record { hash : text; outputs_after : nat64 };
+type PayoutSetup = record { mint : text; retired_policies : vec text; settled_burns : vec text; daily_cap : nat64; max_payout : nat64;
+  decimals : opt nat8; token_program : opt text };          // read from the mint; may be left out
+// What the bridge may add by itself: issuer powers accepted, limits as a share of the supply (1/100 of a percent), tokens a day.
+type NewTokens = record { accept : vec text; daily_cap_bps : nat16; max_payout_bps : nat16; per_day : nat32 };
+// A daily cap of 0 here, or of 18446744073709551615 in a PayoutSetup, is no daily limit.
+type LimitsRequest = record { mint : text; message : blob };
+// Every settled burn in one of the lists: paid out of the vault, or with other money (theirs is still in the vault).
+type OpenRequest = record { mint : text; from_the_vault : vec text; from_elsewhere : vec text };
+type PayoutRequest = record { mint : text; txid : text; destination : text; request_id : text; message : blob };
+type Payout = record { mint : text; amount : nat64; signed_at_ns : nat64; signatures : nat32; failed : nat32; paid : bool; returned : bool;
+  closed : bool };                                          // its burn left the ledger, and it asks nothing of the vault
+type Signed = record { signature : text; public_key : text; amount : nat64; fee : nat64 };
+type CreditSetup = record { program : text; verifier : text; manifest : text; bridge : text; recovery : text; guardian : text; issuer_vk : text };
+type CreditRequest = record { mint : text; nonce : text; owner : text; refund_tax : bool; issuer_signature : text };
+type TaxSetup = record { mint : text; retired_policies : vec text; refunded_before : nat64 };
+type TaxReserve = record { setup : TaxSetup; backing : nat64; refunded : nat64 };
+type BackingRequest = record { mint : text; policy : text; nonces : vec text };
+type FillRequest = record { mint : text; nonces : vec text; txids : vec text };
+type TaxRefundRequest = record { mint : text; policy : text; nonce : text; owner : text; issuer_signature : text };
+type TaxRefund = record { mint : text; nonce : text; amount : nat64; to : text; at_ns : nat64; "record" : text };
+type RefundRequest = record { mint : text; nonce : text; depositor : text; message : blob };
+type Entry = record { end : variant { Credit; Refund }; mint : text; nonce : text; amount : nat64; to : text; at_ns : nat64; "record" : text; tax : nat64 };
+type CreditStatus = record { setup : CreditSetup; payout_key : text; credit_key : text; deposits : nat64 };
+type Costs = record { cycles : nat; signatures : nat64; signature_price : nat; solana_reads : nat; monero_reads : nat };
+service : (Setup) -> {
+  public_key : () -> (variant { Ok : text; Err : text });
+  set_payouts : (PayoutSetup) -> (variant { Ok; Err : text });   // again only to change the two limits
+  // A token with credits from before the rule pays nothing until this has succeeded once, after the rule's first block: its
+  // vault must hold exactly what is owed. Controllers only.
+  open_payouts : (OpenRequest) -> (variant { Ok; Err : text });
+  set_new_tokens : (NewTokens) -> (variant { Ok; Err : text });
+  new_tokens : () -> (opt NewTokens) query;
+  add_token : (text) -> (variant { Ok : PayoutSetup; Err : text });          // the bridge, for a token never on it before
+  cosign_limits : (LimitsRequest) -> (variant { Ok : Signed; Err : vec text });   // amount: the daily cap
+  cosign_payout : (PayoutRequest) -> (variant { Ok : Signed; Err : vec text });
+  // Payouts announced on Solana by the two other keys: looked at every six hours by itself, and cancelled if one is wrong.
+  find_announced : () -> (variant { Ok : nat64; Err : text });   // looks now; the bridge or a controller
+  announced : () -> (record {
+    payer : opt text;                  // pays the fee of a cancellation: needs a little SOL on Solana
+    looked_at_ns : nat64; error : text; reading_monero_at_ns : nat64;
+    tokens : vec record { mint : text; looked_at_ns : nat64; waiting : nat64; cancelling : opt text; signature : opt text; error : opt text };
+  }) query;
+  find_paid : () -> (variant { Ok : nat64; Err : text });
+  // Deposits (1 to 20) together make up for payouts whose burns a deep reorganisation took away. Controllers only.
+  fill_gap : (FillRequest) -> (variant { Ok; Err : text });
+  payouts : (opt text) -> (vec record { text; Payout }) query;
+  payout_setups : () -> (vec PayoutSetup) query;
+  follow_step : () -> (variant { Ok : nat64; Err : text });
+  follow_rewind : (nat64) -> (variant { Ok : Rewound; Err : text });   // controllers only, after following stopped
+  follow_status : () -> (opt FollowStatus) query;
+  activity : (nat64, nat64) -> (vec blob) query;
+  followed_block : (nat64) -> (opt FollowedBlock) query;
+  price_outcall : (nat64, nat64, bool) -> (nat) query;
+  ledger_apply : (nat64) -> (variant { Ok; Err : text });   // the canister itself only
+  ledger_try : (nat64) -> (variant { Ok : bool; Err : text });   // the canister itself only
+  ledger_settle : (nat64, nat64) -> (variant { Ok; Err : text });   // the canister itself only
+  next_message : () -> ();   // does nothing: the canister goes on with long work after it
+  ledger_step : () -> (variant { Ok : nat64; Err : text });
+  ledger_status : () -> (opt LedgerStatus) query;
+  ledger_rows : (nat64, nat64) -> (vec LedgerRow) query;
+  // From an offset, at most 1 MB; parts belong together only with the same cursor and head.
+  ledger_summary : (nat64) -> (opt record { cursor : nat64; head : text; rebuilding : bool; size : nat64; bytes : blob }) query;
+  credit_key : () -> (variant { Ok : text; Err : text });
+  set_credits : (CreditSetup) -> (variant { Ok; Err : text });
+  cosign_credit : (CreditRequest) -> (variant { Ok : text; Err : vec text });
+  cosign_refund : (RefundRequest) -> (variant { Ok : Signed; Err : vec text });
+  // Again only while the token's payouts are not open yet, to correct refunded_before.
+  set_tax : (TaxSetup) -> (variant { Ok; Err : text });
+  add_backing : (BackingRequest) -> (variant { Ok : vec text; Err : text });
+  cosign_tax_refund : (TaxRefundRequest) -> (variant { Ok : text; Err : vec text });
+  tax_reserve : (text) -> (opt TaxReserve) query;
+  tax_refunds : (opt text) -> (vec record { text; TaxRefund }) query;
+  backing : (opt text) -> (vec record { text; nat64 }) query;   // 0: it filled a gap
+  costs : () -> (Costs) query;   // for the bridge's fees
+  // Another list of sources, or another steward: the steward and controllers. Each is seen by everybody at once (sources) and counts
+  // seven days later, unless it is cancelled. A new one takes the place of the one before and waits as long again. Ok: from when it counts.
+  propose_sources : (SourceList) -> (variant { Ok : nat64; Err : text });
+  cancel_sources : () -> (variant { Ok; Err : text });
+  propose_steward : (principal) -> (variant { Ok : nat64; Err : text });
+  cancel_steward : () -> (variant { Ok; Err : text });
+  apply_proposals : () -> (variant { Ok; Err : text });   // anybody, once the wait is over; a timer does it too
+  sources : () -> (SourcesStatus) query;
+  credit_status : () -> (opt CreditStatus) query;
+  deposit : (text, text) -> (opt Entry) query;
+  deposits : (opt text) -> (vec record { text; Entry }) query;
+}

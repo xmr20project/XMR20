@@ -1,0 +1,23 @@
+type Target = variant { Bridge; Guard };
+type Change = variant { Code : record { target : Target; sha256 : text; args : blob }; Setting : record { method : text; args : blob }; Owner : principal };
+type Shown = variant {
+  Code : record { target : Target; sha256 : text; replaces : text; bytes : nat64; parts : nat32; args : text; args_sha256 : text };
+  Setting : record { method : text; args : text; args_sha256 : text }; Owner : principal };
+type State = variant { Waiting; Installing; Done : record { at_ns : nat64; answer : text }; Cancelled : record { at_ns : nat64 }; Failed : record { at_ns : nat64 } };
+type Item = record { id : nat64; title : text; why : text; link : text; change : Shown; announced_at_ns : nat64; from_ns : nat64; until_ns : nat64;
+  state : State; refused : opt text; tries : nat32 };
+type Status = record { owner : principal; bridge : principal; now_ns : nat64; wait_seconds : nat64; window_seconds : nat64; longest_pause_seconds : nat64;
+  paused_at_ns : opt nat64; may_pause_from_ns : nat64; must_run : bool; cycles : nat; settings : vec text; at_once : vec text; announcements : vec Item; earlier : nat64 };
+service : (record { owner : principal; bridge : principal }) -> {
+  // The owner only.
+  put : (nat32, blob) -> (variant { Ok; Err : text });
+  announce : (record { title : text; why : text; link : text; change : Change }) -> (variant { Ok : record { nat64; nat64 }; Err : text });
+  cancel : (nat64) -> (variant { Ok; Err : text });
+  carry_out : (nat64) -> (variant { Ok : text; Err : text });
+  now : (text, blob) -> (variant { Ok : text; Err : text });
+  pause : () -> (variant { Ok : nat64; Err : text });
+  resume : () -> (variant { Ok; Err : text });
+  // Everybody.
+  status : (nat64) -> (Status) query;
+  code : (nat64, nat32) -> (opt blob) query;
+}

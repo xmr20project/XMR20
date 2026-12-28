@@ -1,0 +1,29 @@
+[package]
+name = "xmr20_icp_guard"
+version = "0.1.0"
+edition = "2021"
+description = "Holds the control of the XMR20 bridge's ICP program: every change is announced in public and waits 24 hours."
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+ic-cdk = "0.20"
+ic-cdk-management-canister = "0.3"
+ic-cdk-timers = "1"
+ic-stable-structures = "0.7"
+candid = { version = "0.10", features = ["value"] }
+serde = { version = "1", features = ["derive"] }
+sha2 = "0.10"
+hex = "0.4"
+
+[features]
+# For play money only: a change waits three minutes.
+rehearsal = []
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
