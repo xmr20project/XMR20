@@ -1,0 +1,13 @@
+# The mainnet heights the XMR20 rules start from, built into the core (`option_env!`) exactly as for the live
+# indexer. The canister refuses to build without them (`src/ledger.rs`).
+#
+# The sixth: from this block every credit needs two signatures, the issuer's and this canister's credit key (the key of canister
+# kbdwf-syaaa-aaaas-qhiuq-cai, read from it on 25 December 2026). Block 3836755 comes on 27 December 2026 at about 00:25 UTC.
+# Every other reader of the ledger must be built with the same value.
+[env]
+XMR20_MARKET_MAINNET_ACTIVATION = "3796100"
+XMR20_ADDRESS_MOVES_MAINNET_ACTIVATION = "3797288"
+XMR20_TRADES_MAINNET_ACTIVATION = "3797400"
+XMR20_OPEN_TOKENS_MAINNET_ACTIVATION = "3812510"
+XMR20_TRADE_TIE_MAINNET_ACTIVATION = "3835656"
+XMR20_COSIGNED_CREDITS_MAINNET = "3836755:d195a4821665865f56242ff88e081a63d51ce4903d99736028af6051353f1c46"
