@@ -7,8 +7,8 @@
 //!
 //! The activity log keeps the transactions any token rule may read: every transaction whose extra field holds more
 //! than an ordinary wallet writes (XMR20 records, Mordinals inscriptions and transfers, anything unknown), and every
-//! transaction with an input whose ring names all the dead outputs (how XRC-20 tokens move). Ordinary payments are
-//! dropped; only their outputs are counted, because XRC-20 names a coin by its position among all outputs.
+//! transaction with an input whose ring names all the dead outputs named in the settings. Ordinary payments are
+//! dropped; only their outputs are counted, because a rule may name a coin by its position among all outputs.
 
 use sha2::{Digest, Sha256};
 use tiny_keccak::{Hasher, Keccak};
@@ -630,12 +630,12 @@ mod tests {
         assert_eq!(kept_why(&tx, &dead), KEPT_DEAD_RING);
     }
 
-    /// The test chains of the XRC-20 rules (`../xrc20/vectors.mjs`): every transaction is read and has the id the chain
-    /// names, and the log keeps each one the rules look at. So the log holds all that a ledger of XRC-20 needs, provided
+    /// Made-up test chains (`../test-chains`): every transaction is read and has the id the chain
+    /// names, and the log keeps each one the rules look at. So the log holds all that a ledger needs, provided
     /// the dead outputs are set when the canister is installed.
     #[test]
-    fn the_log_keeps_all_that_xrc20_reads() {
-        let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../xrc20/vectors");
+    fn the_log_keeps_all_that_the_rules_read() {
+        let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../test-chains");
         let (mut seen, mut read) = (0, 0);
         for file in std::fs::read_dir(folder).unwrap() {
             let text = std::fs::read_to_string(file.unwrap().path()).unwrap();
