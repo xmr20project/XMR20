@@ -1,4 +1,4 @@
-//! The canister's own chain of XMR20 and XRC-20 activity, read from Monero nodes.
+//! The canister's own chain of token activity, read from Monero nodes.
 //!
 //! Nodes: our own node and a published list of public nodes. Each step asks every one of them. What stands is what
 //! our own node says, once `quorum` nodes in all say it (2: our node and any one public node), unless as many nodes
