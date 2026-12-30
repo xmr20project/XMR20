@@ -21,7 +21,7 @@ Each prints a SHA-256, the same in whatever folder this lies:
     bridge  c618e692129ec4add7f3ec68fad522e134d01e626bfded8fe701ed9a7f56249a
     guard   ae224b5c2d7d98278854ffa3abcd43cc70035ad1f7c00d64d6a148613dd0fba3
 
-The bridge program installed on 26 December 2026 shows `328f110c14aa2fda...` instead. It has the same source, but it was built before this folder was one workspace, when the place of the files still changed the result. It becomes checkable with the next update.
+The bridge program has shown this SHA-256 since 30 December 2026, 16:51 UTC, after a change that was public for 24 hours first. The build before it, `328f110c14aa2fda...`, had the same source, but the place of the files still changed its result.
 
 What runs, and who controls it, anybody can read from ICP:
 
